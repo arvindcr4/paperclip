@@ -70,3 +70,8 @@ export type {
   CompanyPortabilityImportResult,
   CompanyPortabilityExportRequest,
 } from "./company-portability.js";
+export type {
+  AgentPerformanceSnapshot,
+  AgentScorecard,
+  AgentMetricsPeriod,
+} from "./agent-metrics.js";

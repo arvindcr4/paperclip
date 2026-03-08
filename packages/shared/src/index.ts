@@ -122,6 +122,9 @@ export type {
   AgentEnvConfig,
   CompanySecret,
   SecretProviderDescriptor,
+  AgentPerformanceSnapshot,
+  AgentScorecard,
+  AgentMetricsPeriod,
 } from "./types/index.js";
 
 export {

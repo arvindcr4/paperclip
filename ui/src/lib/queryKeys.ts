@@ -71,4 +71,10 @@ export const queryKeys = {
   liveRuns: (companyId: string) => ["live-runs", companyId] as const,
   runIssues: (runId: string) => ["run-issues", runId] as const,
   org: (companyId: string) => ["org", companyId] as const,
+  agentMetrics: {
+    scorecards: (companyId: string, period: string) =>
+      ["agent-metrics", "scorecards", companyId, period] as const,
+    history: (companyId: string, agentId: string, period: string) =>
+      ["agent-metrics", "history", companyId, agentId, period] as const,
+  },
 };
