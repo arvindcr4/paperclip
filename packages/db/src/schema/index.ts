@@ -31,3 +31,5 @@ export { approvalComments } from "./approval_comments.js";
 export { activityLog } from "./activity_log.js";
 export { companySecrets } from "./company_secrets.js";
 export { companySecretVersions } from "./company_secret_versions.js";
+export { agentTemplates } from "./agent_templates.js";
+export type { AgentTemplateConfig } from "./agent_templates.js";
