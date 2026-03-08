@@ -30,6 +30,8 @@ export {
   INVITE_JOIN_TYPES,
   JOIN_REQUEST_TYPES,
   JOIN_REQUEST_STATUSES,
+  WEBHOOK_EVENT_TYPES,
+  WEBHOOK_DELIVERY_STATUSES,
   PERMISSION_KEYS,
   type CompanyStatus,
   type DeploymentMode,
@@ -60,6 +62,8 @@ export {
   type InviteJoinType,
   type JoinRequestType,
   type JoinRequestStatus,
+  type WebhookEventType,
+  type WebhookDeliveryStatus,
   type PermissionKey,
 } from "./constants.js";
 
@@ -118,10 +122,15 @@ export type {
   CompanyPortabilityImportRequest,
   CompanyPortabilityImportResult,
   CompanyPortabilityExportRequest,
+  WebhookEndpoint,
+  WebhookDeliveryLog,
   EnvBinding,
   AgentEnvConfig,
   CompanySecret,
   SecretProviderDescriptor,
+  AgentPerformanceSnapshot,
+  AgentScorecard,
+  AgentMetricsPeriod,
 } from "./types/index.js";
 
 export {
@@ -229,6 +238,10 @@ export {
   type CompanyPortabilityExport,
   type CompanyPortabilityPreview,
   type CompanyPortabilityImport,
+  createWebhookEndpointSchema,
+  updateWebhookEndpointSchema,
+  type CreateWebhookEndpoint,
+  type UpdateWebhookEndpoint,
 } from "./validators/index.js";
 
 export { API_PREFIX, API } from "./api.js";

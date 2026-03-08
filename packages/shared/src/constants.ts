@@ -236,6 +236,20 @@ export type JoinRequestType = (typeof JOIN_REQUEST_TYPES)[number];
 export const JOIN_REQUEST_STATUSES = ["pending_approval", "approved", "rejected"] as const;
 export type JoinRequestStatus = (typeof JOIN_REQUEST_STATUSES)[number];
 
+export const WEBHOOK_EVENT_TYPES = [
+  "task.created",
+  "task.completed",
+  "task.failed",
+  "agent.started",
+  "agent.stopped",
+  "agent.budget_exceeded",
+  "company.goal_updated",
+] as const;
+export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+
+export const WEBHOOK_DELIVERY_STATUSES = ["pending", "delivered", "failed"] as const;
+export type WebhookDeliveryStatus = (typeof WEBHOOK_DELIVERY_STATUSES)[number];
+
 export const PERMISSION_KEYS = [
   "agents:create",
   "users:invite",

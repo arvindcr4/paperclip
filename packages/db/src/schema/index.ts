@@ -31,3 +31,6 @@ export { approvalComments } from "./approval_comments.js";
 export { activityLog } from "./activity_log.js";
 export { companySecrets } from "./company_secrets.js";
 export { companySecretVersions } from "./company_secret_versions.js";
+export { agentPerformanceSnapshots } from "./agent_performance_snapshots.js";
+export { webhookEndpoints } from "./webhook_endpoints.js";
+export { webhookDeliveryLogs } from "./webhook_delivery_logs.js";

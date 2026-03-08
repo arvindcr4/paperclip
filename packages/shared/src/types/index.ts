@@ -70,3 +70,5 @@ export type {
   CompanyPortabilityImportResult,
   CompanyPortabilityExportRequest,
 } from "./company-portability.js";
+export type { AgentPerformanceSnapshot, AgentScorecard, AgentMetricsPeriod } from "./agent-metrics.js";
+export type { WebhookEndpoint, WebhookDeliveryLog } from "./webhook.js";

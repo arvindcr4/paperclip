@@ -22,6 +22,8 @@ import {
   invites,
   principalPermissionGrants,
   companyMemberships,
+  webhookDeliveryLogs,
+  webhookEndpoints,
 } from "@paperclipai/db";
 
 export function companyService(db: Db) {
@@ -120,6 +122,8 @@ export function companyService(db: Db) {
         await tx.delete(projects).where(eq(projects.companyId, id));
         await tx.delete(agents).where(eq(agents.companyId, id));
         await tx.delete(activityLog).where(eq(activityLog.companyId, id));
+        await tx.delete(webhookDeliveryLogs).where(eq(webhookDeliveryLogs.companyId, id));
+        await tx.delete(webhookEndpoints).where(eq(webhookEndpoints.companyId, id));
         const rows = await tx
           .delete(companies)
           .where(eq(companies.id, id))

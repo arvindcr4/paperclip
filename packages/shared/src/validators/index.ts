@@ -133,3 +133,10 @@ export {
   type UpdateMemberPermissions,
   type UpdateUserCompanyAccess,
 } from "./access.js";
+
+export {
+  createWebhookEndpointSchema,
+  updateWebhookEndpointSchema,
+  type CreateWebhookEndpoint,
+  type UpdateWebhookEndpoint,
+} from "./webhook.js";

@@ -183,6 +183,20 @@
       "when": 1772807461603,
       "tag": "0025_nasty_salo",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1773000000000,
+      "tag": "0026_agent_performance_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1773100000000,
+      "tag": "0026_webhook_system",
+      "breakpoints": true
     }
   ]
 }
