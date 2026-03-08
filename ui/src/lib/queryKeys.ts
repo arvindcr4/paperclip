@@ -66,6 +66,12 @@ export const queryKeys = {
   activity: (companyId: string) => ["activity", companyId] as const,
   costs: (companyId: string, from?: string, to?: string) =>
     ["costs", companyId, from, to] as const,
+  costsDaily: (companyId: string, from?: string, to?: string) =>
+    ["costs-daily", companyId, from, to] as const,
+  costsDailyByAgent: (companyId: string, from?: string, to?: string) =>
+    ["costs-daily-by-agent", companyId, from, to] as const,
+  costsAgentBudgets: (companyId: string) =>
+    ["costs-agent-budgets", companyId] as const,
   heartbeats: (companyId: string, agentId?: string) =>
     ["heartbeats", companyId, agentId] as const,
   liveRuns: (companyId: string) => ["live-runs", companyId] as const,

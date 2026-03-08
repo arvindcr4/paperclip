@@ -153,6 +153,64 @@ export function costService(db: Db) {
       });
     },
 
+    daily: async (companyId: string, range?: CostDateRange) => {
+      const conditions: ReturnType<typeof eq>[] = [eq(costEvents.companyId, companyId)];
+      if (range?.from) conditions.push(gte(costEvents.occurredAt, range.from));
+      if (range?.to) conditions.push(lte(costEvents.occurredAt, range.to));
+
+      return db
+        .select({
+          date: sql<string>`to_char(${costEvents.occurredAt}::date, 'YYYY-MM-DD')`,
+          costCents: sql<number>`coalesce(sum(${costEvents.costCents}), 0)::int`,
+          inputTokens: sql<number>`coalesce(sum(${costEvents.inputTokens}), 0)::int`,
+          outputTokens: sql<number>`coalesce(sum(${costEvents.outputTokens}), 0)::int`,
+        })
+        .from(costEvents)
+        .where(and(...conditions))
+        .groupBy(sql`${costEvents.occurredAt}::date`)
+        .orderBy(sql`${costEvents.occurredAt}::date`);
+    },
+
+    dailyByAgent: async (companyId: string, range?: CostDateRange) => {
+      const conditions: ReturnType<typeof eq>[] = [eq(costEvents.companyId, companyId)];
+      if (range?.from) conditions.push(gte(costEvents.occurredAt, range.from));
+      if (range?.to) conditions.push(lte(costEvents.occurredAt, range.to));
+
+      return db
+        .select({
+          date: sql<string>`to_char(${costEvents.occurredAt}::date, 'YYYY-MM-DD')`,
+          agentId: costEvents.agentId,
+          agentName: agents.name,
+          costCents: sql<number>`coalesce(sum(${costEvents.costCents}), 0)::int`,
+        })
+        .from(costEvents)
+        .leftJoin(agents, eq(costEvents.agentId, agents.id))
+        .where(and(...conditions))
+        .groupBy(sql`${costEvents.occurredAt}::date`, costEvents.agentId, agents.name)
+        .orderBy(sql`${costEvents.occurredAt}::date`);
+    },
+
+    agentBudgets: async (companyId: string) => {
+      const rows = await db
+        .select({
+          agentId: agents.id,
+          agentName: agents.name,
+          budgetCents: agents.budgetMonthlyCents,
+          spentCents: agents.spentMonthlyCents,
+        })
+        .from(agents)
+        .where(eq(agents.companyId, companyId))
+        .orderBy(desc(agents.spentMonthlyCents));
+
+      return rows.map((row) => ({
+        ...row,
+        utilizationPercent:
+          row.budgetCents > 0
+            ? Number(((row.spentCents / row.budgetCents) * 100).toFixed(2))
+            : 0,
+      }));
+    },
+
     byProject: async (companyId: string, range?: CostDateRange) => {
       const issueIdAsText = sql<string>`${issues.id}::text`;
       const runProjectLinks = db

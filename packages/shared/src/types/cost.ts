@@ -34,3 +34,25 @@ export interface CostByAgent {
   subscriptionInputTokens: number;
   subscriptionOutputTokens: number;
 }
+
+export interface CostDaily {
+  date: string;
+  costCents: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface CostDailyByAgent {
+  date: string;
+  agentId: string;
+  agentName: string | null;
+  costCents: number;
+}
+
+export interface CostAgentBudget {
+  agentId: string;
+  agentName: string | null;
+  budgetCents: number;
+  spentCents: number;
+  utilizationPercent: number;
+}

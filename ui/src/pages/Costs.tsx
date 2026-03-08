@@ -9,7 +9,9 @@ import { PageSkeleton } from "../components/PageSkeleton";
 import { formatCents, formatTokens } from "../lib/utils";
 import { Identity } from "../components/Identity";
 import { StatusBadge } from "../components/StatusBadge";
+import { CostAnalyticsDashboard } from "../components/CostAnalyticsDashboard";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { DollarSign } from "lucide-react";
 
@@ -51,6 +53,202 @@ function computeRange(preset: DatePreset): { from: string; to: string } {
   }
 }
 
+function DateRangeSelector({
+  preset,
+  setPreset,
+  customFrom,
+  setCustomFrom,
+  customTo,
+  setCustomTo,
+}: {
+  preset: DatePreset;
+  setPreset: (p: DatePreset) => void;
+  customFrom: string;
+  setCustomFrom: (v: string) => void;
+  customTo: string;
+  setCustomTo: (v: string) => void;
+}) {
+  const presetKeys: DatePreset[] = ["mtd", "7d", "30d", "ytd", "all", "custom"];
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {presetKeys.map((p) => (
+        <Button
+          key={p}
+          variant={preset === p ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => setPreset(p)}
+        >
+          {PRESET_LABELS[p]}
+        </Button>
+      ))}
+      {preset === "custom" && (
+        <div className="flex items-center gap-2 ml-2">
+          <input
+            type="date"
+            value={customFrom}
+            onChange={(e) => setCustomFrom(e.target.value)}
+            className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+          />
+          <span className="text-sm text-muted-foreground">to</span>
+          <input
+            type="date"
+            value={customTo}
+            onChange={(e) => setCustomTo(e.target.value)}
+            className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CostsSummaryView({
+  companyId,
+  from,
+  to,
+  preset,
+}: {
+  companyId: string;
+  from: string;
+  to: string;
+  preset: DatePreset;
+}) {
+  const { data, isLoading, error } = useQuery({
+    queryKey: queryKeys.costs(companyId, from || undefined, to || undefined),
+    queryFn: async () => {
+      const [summary, byAgent, byProject] = await Promise.all([
+        costsApi.summary(companyId, from || undefined, to || undefined),
+        costsApi.byAgent(companyId, from || undefined, to || undefined),
+        costsApi.byProject(companyId, from || undefined, to || undefined),
+      ]);
+      return { summary, byAgent, byProject };
+    },
+    enabled: !!companyId,
+  });
+
+  if (isLoading) {
+    return <PageSkeleton variant="costs" />;
+  }
+
+  if (error) {
+    return <p className="text-sm text-destructive">{error.message}</p>;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return (
+    <>
+      {/* Summary card */}
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{PRESET_LABELS[preset]}</p>
+            {data.summary.budgetCents > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {data.summary.utilizationPercent}% utilized
+              </p>
+            )}
+          </div>
+          <p className="text-2xl font-bold">
+            {formatCents(data.summary.spendCents)}{" "}
+            <span className="text-base font-normal text-muted-foreground">
+              {data.summary.budgetCents > 0
+                ? `/ ${formatCents(data.summary.budgetCents)}`
+                : "Unlimited budget"}
+            </span>
+          </p>
+          {data.summary.budgetCents > 0 && (
+            <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-[width,background-color] duration-150 ${
+                  data.summary.utilizationPercent > 90
+                    ? "bg-red-400"
+                    : data.summary.utilizationPercent > 70
+                      ? "bg-yellow-400"
+                      : "bg-green-400"
+                }`}
+                style={{ width: `${Math.min(100, data.summary.utilizationPercent)}%` }}
+              />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* By Agent / By Project */}
+      <div className="grid md:grid-cols-2 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="text-sm font-semibold mb-3">By Agent</h3>
+            {data.byAgent.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No cost events yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.byAgent.map((row) => (
+                  <div
+                    key={row.agentId}
+                    className="flex items-start justify-between text-sm"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Identity
+                        name={row.agentName ?? row.agentId}
+                        size="sm"
+                      />
+                      {row.agentStatus === "terminated" && (
+                        <StatusBadge status="terminated" />
+                      )}
+                    </div>
+                    <div className="text-right shrink-0 ml-2">
+                      <span className="font-medium block">{formatCents(row.costCents)}</span>
+                      <span className="text-xs text-muted-foreground block">
+                        in {formatTokens(row.inputTokens)} / out {formatTokens(row.outputTokens)} tok
+                      </span>
+                      {(row.apiRunCount > 0 || row.subscriptionRunCount > 0) && (
+                        <span className="text-xs text-muted-foreground block">
+                          {row.apiRunCount > 0 ? `api runs: ${row.apiRunCount}` : null}
+                          {row.apiRunCount > 0 && row.subscriptionRunCount > 0 ? " | " : null}
+                          {row.subscriptionRunCount > 0
+                            ? `subscription runs: ${row.subscriptionRunCount} (${formatTokens(row.subscriptionInputTokens)} in / ${formatTokens(row.subscriptionOutputTokens)} out tok)`
+                            : null}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="text-sm font-semibold mb-3">By Project</h3>
+            {data.byProject.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No project-attributed run costs yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.byProject.map((row) => (
+                  <div
+                    key={row.projectId ?? "na"}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span className="truncate">
+                      {row.projectName ?? row.projectId ?? "Unattributed"}
+                    </span>
+                    <span className="font-medium">{formatCents(row.costCents)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
+
 export function Costs() {
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -73,172 +271,46 @@ export function Costs() {
     return computeRange(preset);
   }, [preset, customFrom, customTo]);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: queryKeys.costs(selectedCompanyId!, from || undefined, to || undefined),
-    queryFn: async () => {
-      const [summary, byAgent, byProject] = await Promise.all([
-        costsApi.summary(selectedCompanyId!, from || undefined, to || undefined),
-        costsApi.byAgent(selectedCompanyId!, from || undefined, to || undefined),
-        costsApi.byProject(selectedCompanyId!, from || undefined, to || undefined),
-      ]);
-      return { summary, byAgent, byProject };
-    },
-    enabled: !!selectedCompanyId,
-  });
-
   if (!selectedCompanyId) {
     return <EmptyState icon={DollarSign} message="Select a company to view costs." />;
   }
 
-  if (isLoading) {
-    return <PageSkeleton variant="costs" />;
-  }
-
-  const presetKeys: DatePreset[] = ["mtd", "7d", "30d", "ytd", "all", "custom"];
-
   return (
     <div className="space-y-6">
       {/* Date range selector */}
-      <div className="flex flex-wrap items-center gap-2">
-        {presetKeys.map((p) => (
-          <Button
-            key={p}
-            variant={preset === p ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setPreset(p)}
-          >
-            {PRESET_LABELS[p]}
-          </Button>
-        ))}
-        {preset === "custom" && (
-          <div className="flex items-center gap-2 ml-2">
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
-            />
-            <span className="text-sm text-muted-foreground">to</span>
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground"
-            />
-          </div>
-        )}
-      </div>
+      <DateRangeSelector
+        preset={preset}
+        setPreset={setPreset}
+        customFrom={customFrom}
+        setCustomFrom={setCustomFrom}
+        customTo={customTo}
+        setCustomTo={setCustomTo}
+      />
 
-      {error && <p className="text-sm text-destructive">{error.message}</p>}
+      {/* Tabbed view: Analytics + Overview */}
+      <Tabs defaultValue="analytics">
+        <TabsList>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+        </TabsList>
 
-      {data && (
-        <>
-          {/* Summary card */}
-          <Card>
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">{PRESET_LABELS[preset]}</p>
-                {data.summary.budgetCents > 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    {data.summary.utilizationPercent}% utilized
-                  </p>
-                )}
-              </div>
-              <p className="text-2xl font-bold">
-                {formatCents(data.summary.spendCents)}{" "}
-                <span className="text-base font-normal text-muted-foreground">
-                  {data.summary.budgetCents > 0
-                    ? `/ ${formatCents(data.summary.budgetCents)}`
-                    : "Unlimited budget"}
-                </span>
-              </p>
-              {data.summary.budgetCents > 0 && (
-                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-[width,background-color] duration-150 ${
-                      data.summary.utilizationPercent > 90
-                        ? "bg-red-400"
-                        : data.summary.utilizationPercent > 70
-                          ? "bg-yellow-400"
-                          : "bg-green-400"
-                    }`}
-                    style={{ width: `${Math.min(100, data.summary.utilizationPercent)}%` }}
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="analytics" className="mt-4">
+          <CostAnalyticsDashboard
+            companyId={selectedCompanyId}
+            from={from || undefined}
+            to={to || undefined}
+          />
+        </TabsContent>
 
-          {/* By Agent / By Project */}
-          <div className="grid md:grid-cols-2 gap-4">
-            <Card>
-              <CardContent className="p-4">
-                <h3 className="text-sm font-semibold mb-3">By Agent</h3>
-                {data.byAgent.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No cost events yet.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {data.byAgent.map((row) => (
-                      <div
-                        key={row.agentId}
-                        className="flex items-start justify-between text-sm"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Identity
-                            name={row.agentName ?? row.agentId}
-                            size="sm"
-                          />
-                          {row.agentStatus === "terminated" && (
-                            <StatusBadge status="terminated" />
-                          )}
-                        </div>
-                        <div className="text-right shrink-0 ml-2">
-                          <span className="font-medium block">{formatCents(row.costCents)}</span>
-                          <span className="text-xs text-muted-foreground block">
-                            in {formatTokens(row.inputTokens)} / out {formatTokens(row.outputTokens)} tok
-                          </span>
-                          {(row.apiRunCount > 0 || row.subscriptionRunCount > 0) && (
-                            <span className="text-xs text-muted-foreground block">
-                              {row.apiRunCount > 0 ? `api runs: ${row.apiRunCount}` : null}
-                              {row.apiRunCount > 0 && row.subscriptionRunCount > 0 ? " | " : null}
-                              {row.subscriptionRunCount > 0
-                                ? `subscription runs: ${row.subscriptionRunCount} (${formatTokens(row.subscriptionInputTokens)} in / ${formatTokens(row.subscriptionOutputTokens)} out tok)`
-                                : null}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-4">
-                <h3 className="text-sm font-semibold mb-3">By Project</h3>
-                {data.byProject.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No project-attributed run costs yet.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {data.byProject.map((row) => (
-                      <div
-                        key={row.projectId ?? "na"}
-                        className="flex items-center justify-between text-sm"
-                      >
-                        <span className="truncate">
-                          {row.projectName ?? row.projectId ?? "Unattributed"}
-                        </span>
-                        <span className="font-medium">{formatCents(row.costCents)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </>
-      )}
+        <TabsContent value="overview" className="mt-4 space-y-6">
+          <CostsSummaryView
+            companyId={selectedCompanyId}
+            from={from}
+            to={to}
+            preset={preset}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
