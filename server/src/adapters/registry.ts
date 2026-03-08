@@ -45,6 +45,14 @@ import {
 import {
   agentConfigurationDoc as piAgentConfigurationDoc,
 } from "@paperclipai/adapter-pi-local";
+import {
+  execute as telegramBotExecute,
+  testEnvironment as telegramBotTestEnvironment,
+} from "@paperclipai/adapter-telegram-bot/server";
+import {
+  agentConfigurationDoc as telegramBotAgentConfigurationDoc,
+  models as telegramBotModels,
+} from "@paperclipai/adapter-telegram-bot";
 import { processAdapter } from "./process/index.js";
 import { httpAdapter } from "./http/index.js";
 
@@ -111,6 +119,15 @@ const piLocalAdapter: ServerAdapterModule = {
   agentConfigurationDoc: piAgentConfigurationDoc,
 };
 
+const telegramBotAdapter: ServerAdapterModule = {
+  type: "telegram_bot",
+  execute: telegramBotExecute,
+  testEnvironment: telegramBotTestEnvironment,
+  models: telegramBotModels,
+  supportsLocalAgentJwt: false,
+  agentConfigurationDoc: telegramBotAgentConfigurationDoc,
+};
+
 const adaptersByType = new Map<string, ServerAdapterModule>(
   [
     claudeLocalAdapter,
@@ -119,6 +136,7 @@ const adaptersByType = new Map<string, ServerAdapterModule>(
     piLocalAdapter,
     cursorLocalAdapter,
     openclawGatewayAdapter,
+    telegramBotAdapter,
     processAdapter,
     httpAdapter,
   ].map((a) => [a.type, a]),
