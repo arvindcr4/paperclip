@@ -25,6 +25,8 @@ import { llmRoutes } from "./routes/llms.js";
 import { assetRoutes } from "./routes/assets.js";
 import { accessRoutes } from "./routes/access.js";
 import type { BetterAuthSessionResult } from "./auth/better-auth.js";
+import { loadSlackConfig } from "./integrations/slack-config.js";
+import { slackRoutes } from "./integrations/slack-routes.js";
 
 type UiMode = "none" | "static" | "vite-dev";
 
@@ -120,6 +122,16 @@ export async function createApp(
       allowedHostnames: opts.allowedHostnames,
     }),
   );
+  // Slack integration — mount routes when configured
+  const slackConfig = loadSlackConfig();
+  if (slackConfig.enabled) {
+    api.use(
+      "/integrations/slack",
+      express.urlencoded({ extended: false }),
+      slackRoutes(db, slackConfig),
+    );
+  }
+
   app.use("/api", api);
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "API route not found" });
